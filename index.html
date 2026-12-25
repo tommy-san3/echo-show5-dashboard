@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <title>Echo Muse</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="dashboard" id="dashboard" aria-label="Echo Muse ダッシュボード">
+    <!-- 背景：夜空・満月・山並み・湖のシルエット（外部画像不要の軽量 SVG） -->
+    <div class="scene-bg" aria-hidden="true">
+      <svg class="scene-svg" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b0d24"/>
+            <stop offset="48%" stop-color="#1b1846"/>
+            <stop offset="80%" stop-color="#2c2459"/>
+            <stop offset="100%" stop-color="#141933"/>
+          </linearGradient>
+          <radialGradient id="moon-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8dc" stop-opacity="0.42"/>
+            <stop offset="45%" stop-color="#c4b5fd" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="lake-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#191b3a" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#0a0c1e" stop-opacity="0.98"/>
+          </linearGradient>
+          <linearGradient id="moon-reflect" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#fef3c7" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 夜空ベース -->
+        <rect width="960" height="480" fill="url(#sky-grad)"/>
+
+        <!-- 星々 -->
+        <g fill="#f8fafc" opacity="0.65">
+          <circle cx="92" cy="54" r="1.2"/>
+          <circle cx="176" cy="96" r="1"/>
+          <circle cx="264" cy="42" r="1.4"/>
+          <circle cx="348" cy="82" r="1"/>
+          <circle cx="445" cy="50" r="1.2"/>
+          <circle cx="542" cy="74" r="1.1"/>
+          <circle cx="624" cy="38" r="1.4"/>
+          <circle cx="712" cy="88" r="1"/>
+          <circle cx="842" cy="52" r="1.3"/>
+          <circle cx="904" cy="112" r="1"/>
+          <circle cx="130" cy="148" r="0.9"/>
+          <circle cx="496" cy="126" r="0.9"/>
+          <circle cx="678" cy="144" r="1.1"/>
+        </g>
+
+        <!-- 満月と淡い光輪 -->
+        <circle cx="776" cy="108" r="96" fill="url(#moon-glow)"/>
+        <circle cx="776" cy="108" r="30" fill="#fef9e7" opacity="0.92"/>
+
+        <!-- 遠景の山並み -->
+        <path d="M0 330 Q120 250 250 296 T520 282 T790 260 T960 305 L960 480 L0 480 Z" fill="#18163a" opacity="0.82"/>
+
+        <!-- 中景の山並み -->
+        <path d="M0 356 Q160 284 315 332 T640 318 T960 342 L960 480 L0 480 Z" fill="#121330" opacity="0.92"/>
+
+        <!-- 湖面 -->
+        <rect x="0" y="366" width="960" height="114" fill="url(#lake-grad)"/>
+
+        <!-- 月光の湖面反射 -->
+        <ellipse cx="776" cy="410" rx="54" ry="38" fill="url(#moon-reflect)"/>
+        <g fill="#fef3c7" opacity="0.22">
+          <rect x="746" y="382" width="60" height="2" rx="1"/>
+          <rect x="756" y="394" width="40" height="2" rx="1"/>
+          <rect x="762" y="408" width="28" height="1.5" rx="1"/>
+          <rect x="768" y="422" width="16" height="1.5" rx="1"/>
+        </g>
+
+        <!-- 手前のシルエット -->
+        <path d="M0 432 Q190 404 380 444 T960 436 L960 480 L0 480 Z" fill="#0b0d1f" opacity="0.88"/>
+      </svg>
+    </div>
+
+    <!-- 左エリア：正円キャラクターアバター -->
+    <section class="left-column" aria-label="Muse アバター">
+      <div class="avatar-circle">
+        <!-- デフォルトの可愛いもふもふ系マスコット SVG -->
+        <svg class="avatar-fallback" id="avatar-fallback" viewBox="0 0 240 240" role="img" aria-label="Muse マスコット" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="avatar-bg" cx="50%" cy="38%" r="68%">
+              <stop offset="0%" stop-color="#353168"/>
+              <stop offset="100%" stop-color="#191936"/>
+            </radialGradient>
+            <radialGradient id="fur-grad" cx="46%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fffdf9"/>
+              <stop offset="72%" stop-color="#f6eee4"/>
+              <stop offset="100%" stop-color="#e5d7c8"/>
+            </radialGradient>
+          </defs>
+
+          <!-- 背景円 -->
+          <rect width="240" height="240" fill="url(#avatar-bg)"/>
+          <!-- ふんわり星アクセント -->
+          <circle cx="48" cy="54" r="2.2" fill="#fde68a" opacity="0.75"/>
+          <circle cx="192" cy="48" r="2.5" fill="#bae6fd" opacity="0.75"/>
+          <circle cx="182" cy="186" r="1.8" fill="#fde68a" opacity="0.6"/>
+
+          <!-- まるい耳 -->
+          <circle cx="76" cy="72" r="26" fill="url(#fur-grad)"/>
+          <circle cx="76" cy="72" r="14" fill="#f5c6c6" opacity="0.7"/>
+          <circle cx="164" cy="72" r="26" fill="url(#fur-grad)"/>
+          <circle cx="164" cy="72" r="14" fill="#f5c6c6" opacity="0.7"/>
+
+          <!-- もふもふの体と顔 -->
+          <ellipse cx="120" cy="186" rx="60" ry="44" fill="url(#fur-grad)"/>
+          <circle cx="120" cy="124" r="64" fill="url(#fur-grad)"/>
+
+          <!-- 頭のちょこんとした毛束 -->
+          <path d="M108 62 Q120 46 132 62" fill="#fffdf9"/>
+
+          <!-- ほっぺのチーク -->
+          <ellipse cx="83" cy="134" rx="11" ry="6.5" fill="#fda4af" opacity="0.52"/>
+          <ellipse cx="157" cy="134" rx="11" ry="6.5" fill="#fda4af" opacity="0.52"/>
+
+          <!-- 優しい目 -->
+          <circle cx="97" cy="120" r="7" fill="#2d2640"/>
+          <circle cx="94.5" cy="117.5" r="2.5" fill="#ffffff"/>
+          <circle cx="143" cy="120" r="7" fill="#2d2640"/>
+          <circle cx="140.5" cy="117.5" r="2.5" fill="#ffffff"/>
+
+          <!-- 小さな鼻と微笑み -->
+          <ellipse cx="120" cy="129" rx="4" ry="2.8" fill="#5b4b6b"/>
+          <path d="M111 136 Q115.5 142 120 137 Q124.5 142 129 136" fill="none" stroke="#5b4b6b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- 胸元のパステルリボン -->
+          <path d="M104 182 L120 189 L104 196 Z" fill="#99f6e4"/>
+          <path d="M136 182 L120 189 L136 196 Z" fill="#99f6e4"/>
+          <circle cx="120" cy="189" r="5" fill="#bae6fd"/>
+        </svg>
+
+        <!-- assets/avatar.png が存在する場合に JS で表示 -->
+        <img class="avatar-img" id="avatar-img" data-src="./assets/avatar.png" alt="Muse" hidden>
+      </div>
+    </section>
+
+    <!-- 右エリア：ヘッダー・時計・日付＆天気・タップして話すボタン -->
+    <section class="right-column" aria-label="時刻・天気・音声アシスタント">
+      <header class="top-bar">
+        <div class="header-brand" id="header-brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="10" x2="4" y2="14"/>
+              <line x1="8" y1="6" x2="8" y2="18"/>
+              <line x1="12" y1="3" x2="12" y2="21"/>
+              <line x1="16" y1="7" x2="16" y2="17"/>
+              <line x1="20" y1="10" x2="20" y2="14"/>
+            </svg>
+          </span>
+          <span class="brand-name">Echo Muse</span>
+          <span class="brand-mic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M18 10v1a6 6 0 0 1-12 0v-1"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+          </span>
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-circle-btn"
+            id="night-mode-btn"
+            aria-label="おやすみモードを切り替え"
+            aria-pressed="false"
+            title="おやすみモード"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="icon-circle-btn"
+            id="settings-btn"
+            aria-label="設定を開く"
+            aria-haspopup="dialog"
+            aria-controls="settings-overlay"
+            title="設定"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="center-info">
+        <div class="clock-block">
+          <div class="clock-time" id="clock-time">--:--</div>
+          <div class="clock-date" id="clock-date">--月--日 ---曜日</div>
+        </div>
+
+        <div class="weather-card" id="weather-badge" aria-live="polite" aria-label="川崎市の天気">
+          <span class="weather-icon" id="weather-icon" aria-hidden="true">☀</span>
+          <span class="weather-temp" id="weather-temp">--°C</span>
+          <div class="weather-details">
+            <span class="weather-desc" id="weather-desc">取得中</span>
+            <span class="weather-range" id="weather-range"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-action">
+        <button
+          type="button"
+          class="ai-trigger-btn"
+          id="ai-trigger-btn"
+          aria-haspopup="dialog"
+          aria-controls="ai-overlay"
+        >
+          <span class="ai-trigger-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </span>
+          <span class="ai-trigger-label">タップして話す</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- AI 返答オーバーレイ（初期非表示・.is-open 付与で表示） -->
+    <div
+      class="overlay ai-overlay"
+      id="ai-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="ai-overlay-title"
+    >
+      <div class="glass-dialog ai-dialog">
+        <header class="dialog-header">
+          <div class="dialog-header-meta">
+            <span class="ai-status-dot" aria-hidden="true"></span>
+            <h2 class="dialog-title" id="ai-overlay-title">Echo Muse</h2>
+            <span class="ai-status-text" id="ai-status-text">待機中</span>
+          </div>
+          <button
+            type="button"
+            class="dialog-close-btn"
+            id="ai-close-btn"
+            aria-label="AI オーバーレイを閉じる"
+          >
+            閉じる
+          </button>
+        </header>
+
+        <div class="ai-dialog-body">
+          <div class="ai-panel ai-query-box">
+            <span class="ai-box-label">あなた</span>
+            <p class="ai-user-query" id="ai-user-query">話しかけるか、下のボタンから選んでね。</p>
+          </div>
+
+          <div class="ai-panel ai-response-box">
+            <span class="ai-box-label">Muse</span>
+            <p class="ai-response-text" id="ai-response-text">いつでも話しかけてね！</p>
+          </div>
+        </div>
+
+        <footer class="ai-dialog-footer">
+          <div class="ai-quick-prompts" id="ai-quick-prompts">
+            <button type="button" class="quick-prompt-btn" data-prompt="今の天気は？">今の天気は？</button>
+            <button type="button" class="quick-prompt-btn" data-prompt="今日の日付は？">今日の日付は？</button>
+            <button type="button" class="quick-prompt-btn" data-prompt="おはよー！">おはよー！</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- 設定オーバーレイ（初期非表示・.is-open 付与で表示） -->
+    <div
+      class="overlay settings-overlay"
+      id="settings-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="settings-overlay-title"
+    >
+      <div class="glass-dialog settings-dialog">
+        <header class="dialog-header">
+          <div class="dialog-header-meta">
+            <h2 class="dialog-title" id="settings-overlay-title">設定</h2>
+          </div>
+          <button
+            type="button"
+            class="dialog-close-btn"
+            id="settings-close-btn"
+            aria-label="設定を閉じる"
+          >
+            閉じる
+          </button>
+        </header>
+
+        <div class="settings-body">
+          <label class="settings-label" for="setting-ai-endpoint">Muse API エンドポイント URL</label>
+          <input
+            type="url"
+            class="settings-input"
+            id="setting-ai-endpoint"
+            placeholder="https://example.com/api/muse"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <p class="settings-help">空欄のままにすると、天気・時刻連動のデモ応答で動作します。</p>
+        </div>
+
+        <footer class="settings-footer">
+          <button type="button" class="settings-save-btn" id="settings-save-btn">保存する</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- おやすみモード用ディムレイヤー -->
+    <div class="night-dimmer" aria-hidden="true"></div>
+  </main>
+
+  <script type="module" src="./js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,726 @@
+/* ==========================================================================
+   Echo Muse - Echo Show 5 (第1世代) 常時表示 AI ダッシュボード
+   - 夜空・満月・山並み・湖の幻想的な背景 + 正円アバター + 時計・天気・ピルボタン
+   - 960x480（フルスクリーン）＆ 640x260（実機ブラウザ）の双方で完全フィット
+   - 外部CDN/外部画像なし・軽量描画（Android 11 WebView / RAM 1GB 最適化）
+   ========================================================================== */
+
+:root {
+  --bg-viewport: #070812;
+  --text-primary: #f8fafc;
+  --text-secondary: rgba(241, 245, 249, 0.8);
+  --text-muted: rgba(203, 213, 225, 0.68);
+
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-bg-hover: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.16);
+
+  --dialog-backdrop: rgba(8, 10, 24, 0.86);
+  --dialog-bg: rgba(22, 24, 46, 0.94);
+  --dialog-surface: rgba(255, 255, 255, 0.08);
+  --dialog-surface-hover: rgba(255, 255, 255, 0.15);
+
+  --pill-bg: linear-gradient(135deg, #b8f3e4 0%, #bfe4ff 100%);
+  --pill-bg-hover: linear-gradient(135deg, #c9f7eb 0%, #cfeaff 100%);
+  --pill-text: #0f172a;
+  --accent-mint: #99f6e4;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --radius-dialog: clamp(16px, 4.4vh, 24px);
+  --radius-panel: clamp(10px, 2.8vh, 14px);
+  --radius-pill: 999px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-viewport);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   メインコンテナ（960x480 上限・実機 640x260 でも1画面完結）
+   ========================================================================== */
+
+.dashboard {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  max-width: 960px;
+  max-height: 480px;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: clamp(12px, 5vh, 28px) clamp(16px, 3.6vw, 36px);
+  display: grid;
+  grid-template-columns: minmax(0, 41%) minmax(0, 59%);
+  gap: clamp(14px, 3.2vw, 32px);
+  isolation: isolate;
+}
+
+@media (max-width: 960px), (max-height: 480px) {
+  .dashboard {
+    border-radius: 0;
+  }
+}
+
+/* 背景風景レイヤー */
+.scene-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.scene-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* おやすみモード用ディムレイヤー */
+.night-dimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background-color: rgba(4, 5, 14, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+body.is-night .night-dimmer {
+  opacity: 1;
+}
+
+body.is-night #night-mode-btn {
+  background-color: rgba(153, 246, 228, 0.24);
+  color: var(--accent-mint);
+}
+
+/* ==========================================================================
+   左エリア：大きな正円アバター
+   ========================================================================== */
+
+.left-column {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-circle {
+  position: relative;
+  width: min(312px, 68vh, 34vw);
+  height: min(312px, 68vh, 34vw);
+  border-radius: 50%;
+  overflow: hidden;
+  border: clamp(2px, 0.7vh, 4px) solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 0 28px rgba(196, 181, 253, 0.3), 0 12px 28px rgba(5, 7, 20, 0.45);
+  background-color: #1f1e42;
+  flex-shrink: 0;
+}
+
+.avatar-fallback,
+.avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.avatar-img[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   右エリア：トップバー・時計・日付＆天気・下部ボタン
+   ========================================================================== */
+
+.right-column {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(6px, 2vh, 14px);
+}
+
+/* トップバー */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 10px);
+  color: var(--text-primary);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-mint);
+}
+
+.brand-name {
+  font-size: clamp(14px, 3.8vh, 20px);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.brand-mic {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 10px);
+  flex-shrink: 0;
+}
+
+.icon-circle-btn {
+  position: relative;
+  z-index: 16;
+  width: clamp(28px, 7.6vh, 40px);
+  height: clamp(28px, 7.6vh, 40px);
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-bg);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.14s ease;
+}
+
+.icon-circle-btn svg {
+  width: clamp(14px, 3.8vh, 18px);
+  height: clamp(14px, 3.8vh, 18px);
+}
+
+.icon-circle-btn:hover,
+.icon-circle-btn:focus-visible {
+  background-color: var(--glass-bg-hover);
+  outline: none;
+}
+
+/* 中央：時計＋日付＋主役級の天気カード */
+.center-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 3.2vh, 20px);
+  min-width: 0;
+}
+
+.clock-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.clock-time {
+  font-size: clamp(56px, 24vh, 114px);
+  font-weight: 300;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 18px rgba(10, 12, 32, 0.45);
+}
+
+.clock-date {
+  margin-top: clamp(4px, 1.8vh, 12px);
+  font-size: clamp(14px, 4.4vh, 22px);
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weather-card {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(10px, 2.2vw, 18px);
+  width: 100%;
+  padding: clamp(8px, 2.8vh, 16px) clamp(14px, 2.6vw, 22px);
+  border-radius: clamp(14px, 3.8vh, 20px);
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  min-width: 0;
+}
+
+.weather-icon {
+  font-size: clamp(28px, 9vh, 46px);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.weather-temp {
+  font-size: clamp(28px, 9.2vh, 46px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.weather-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(2px, 0.6vh, 4px);
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+}
+
+.weather-desc {
+  font-size: clamp(14px, 4.4vh, 22px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weather-range {
+  font-size: clamp(11px, 3.1vh, 15px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.weather-range:empty {
+  display: none;
+}
+
+/* 下部：控えめで上品なコンパクトピル型ボタン */
+.bottom-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.ai-trigger-btn {
+  width: auto;
+  height: clamp(30px, 8.2vh, 40px);
+  padding: 0 clamp(14px, 2.4vw, 20px);
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(153, 246, 228, 0.35);
+  background: var(--pill-bg);
+  color: var(--pill-text);
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1vw, 8px);
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(10, 14, 34, 0.28);
+  transition: filter 0.14s ease, transform 0.1s ease;
+}
+
+.ai-trigger-btn:hover,
+.ai-trigger-btn:focus-visible {
+  background: var(--pill-bg-hover);
+  outline: none;
+}
+
+.ai-trigger-btn:active {
+  transform: scale(0.98);
+}
+
+.ai-trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-trigger-icon svg {
+  width: clamp(13px, 3.2vh, 16px);
+  height: clamp(13px, 3.2vh, 16px);
+}
+
+.ai-trigger-label {
+  font-size: clamp(12px, 3.1vh, 15px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   共通オーバーレイ（AI 返答 / 設定）
+   ========================================================================== */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 3.6vh, 22px);
+  background-color: var(--dialog-backdrop);
+}
+
+.overlay.is-open {
+  display: flex;
+}
+
+.glass-dialog {
+  width: 100%;
+  height: 100%;
+  background-color: var(--dialog-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-dialog);
+  padding: clamp(12px, 3.2vh, 22px) clamp(14px, 2.8vw, 26px);
+  display: grid;
+  gap: clamp(8px, 2.4vh, 14px);
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(4, 6, 18, 0.55);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dialog-header-meta {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.4vw, 10px);
+  min-width: 0;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: clamp(14px, 3.8vh, 19px);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.dialog-close-btn {
+  padding: clamp(5px, 1.4vh, 8px) clamp(12px, 2vw, 18px);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background-color: var(--dialog-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: clamp(12px, 3vh, 14px);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dialog-close-btn:hover,
+.dialog-close-btn:focus-visible {
+  background-color: var(--dialog-surface-hover);
+  outline: none;
+}
+
+/* AI 返答ダイアログ */
+.ai-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.ai-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--accent-mint);
+  flex-shrink: 0;
+}
+
+.ai-status-text {
+  padding: clamp(2px, 0.7vh, 4px) clamp(8px, 1.4vw, 12px);
+  border-radius: var(--radius-pill);
+  background-color: rgba(153, 246, 228, 0.14);
+  color: var(--accent-mint);
+  font-size: clamp(11px, 2.6vh, 13px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ai-dialog-body {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(6px, 2vh, 12px);
+}
+
+.ai-panel {
+  min-height: 0;
+  background-color: var(--dialog-surface);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-panel);
+  padding: clamp(7px, 2vh, 12px) clamp(10px, 2vw, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.6vh, 4px);
+}
+
+.ai-response-box {
+  overflow-y: auto;
+}
+
+.ai-box-label {
+  font-size: clamp(10px, 2.3vh, 12px);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ai-user-query {
+  margin: 0;
+  font-size: clamp(13px, 3.4vh, 16px);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.ai-response-text {
+  margin: 0;
+  font-size: clamp(14px, 4vh, 20px);
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+.ai-dialog-footer {
+  display: flex;
+  align-items: center;
+}
+
+.ai-quick-prompts {
+  display: flex;
+  flex: 1;
+  gap: clamp(6px, 1.4vw, 10px);
+  min-width: 0;
+}
+
+.quick-prompt-btn {
+  flex: 1;
+  min-width: 0;
+  padding: clamp(6px, 1.8vh, 10px) clamp(8px, 1.6vw, 14px);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background-color: var(--dialog-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: clamp(11px, 2.8vh, 14px);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-prompt-btn:hover,
+.quick-prompt-btn:focus-visible {
+  background-color: var(--dialog-surface-hover);
+  outline: none;
+}
+
+/* 設定ダイアログ */
+.settings-dialog {
+  max-width: 620px;
+  height: auto;
+  max-height: 100%;
+  grid-template-rows: auto auto auto;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.8vh, 10px);
+}
+
+.settings-label {
+  font-size: clamp(12px, 3vh, 15px);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.settings-input {
+  width: 100%;
+  padding: clamp(8px, 2vh, 12px) clamp(10px, 1.8vw, 14px);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--glass-border);
+  background-color: rgba(8, 10, 24, 0.72);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: clamp(13px, 3.2vh, 15px);
+}
+
+.settings-input:focus {
+  outline: none;
+  border-color: var(--accent-mint);
+}
+
+.settings-help {
+  margin: 0;
+  font-size: clamp(11px, 2.6vh, 13px);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.settings-save-btn {
+  padding: clamp(7px, 1.8vh, 10px) clamp(18px, 3vw, 28px);
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--pill-bg);
+  color: var(--pill-text);
+  font-family: inherit;
+  font-size: clamp(13px, 3.2vh, 15px);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-save-btn:hover,
+.settings-save-btn:focus-visible {
+  background: var(--pill-bg-hover);
+  outline: none;
+}
+
+/* ==========================================================================
+   狭い実機ビューポート向け最適化（例：640x260〜640x340）
+   正円アバター・ヘッダー・時計・日付＆天気・ピルボタンを1画面に美しく収める
+   ========================================================================== */
+
+@media (max-height: 340px) {
+  .dashboard {
+    padding: 10px 18px;
+    gap: 16px;
+    grid-template-columns: minmax(0, 38%) minmax(0, 62%);
+  }
+
+  .avatar-circle {
+    width: min(192px, 74vh, 32vw);
+    height: min(192px, 74vh, 32vw);
+  }
+
+  .right-column {
+    gap: 6px;
+  }
+
+  .brand-name {
+    font-size: 14px;
+  }
+
+  .icon-circle-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .center-info {
+    gap: 8px;
+  }
+
+  .clock-time {
+    font-size: clamp(48px, 21vh, 60px);
+    line-height: 0.92;
+  }
+
+  .clock-date {
+    margin-top: 3px;
+    font-size: 13px;
+  }
+
+  .weather-card {
+    padding: 7px 14px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .weather-icon {
+    font-size: 26px;
+  }
+
+  .weather-temp {
+    font-size: 26px;
+  }
+
+  .weather-desc {
+    font-size: 14px;
+  }
+
+  .weather-range {
+    font-size: 11px;
+  }
+
+  .ai-trigger-btn {
+    height: 30px;
+    padding: 0 14px;
+  }
+
+  .ai-trigger-label {
+    font-size: 12px;
+  }
+
+  .glass-dialog {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .ai-response-text {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
